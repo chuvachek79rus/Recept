@@ -95,14 +95,12 @@ function ImportPage() {
     if (text.trim().length < 10) { setNotice({ type: "error", text: "Добавьте текст рецепта или субтитры — минимум 10 символов." }); return; }
     setBusy(true); setNotice(null);
     try {
-      const res = await fetch("/api/recipes/parse-text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, title: title || undefined, source_url: url.trim() || null }) });
-      if (!res.ok) throw new Error("Сервер разбора текста недоступен");
-      const data = await res.json() as ImportResponse;
-      if (!openReview(data, "text")) setNotice({ type: "error", text: data.message || "Не удалось разобрать текст." });
-    } catch {
+      // Text import is intentionally local-first: it must work without an AI provider.
       const recipe = parseTextRecipeLocally(text, title.trim() || undefined, url.trim() || null);
       saveDraft(recipe);
       await navigate({ to: "/review" });
+    } catch {
+      setNotice({ type: "error", text: "Не удалось разобрать текст. Проверьте его и попробуйте ещё раз." });
     } finally { setBusy(false); }
   }
 
