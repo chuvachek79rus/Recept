@@ -83,8 +83,8 @@ export function validatePublicUrl(raw: string): URL | null {
   try { u = new URL(raw.trim()); } catch { return null; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   const h = u.hostname.toLowerCase();
-  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^\\[/.test(h)) return null;
-  if (/^(10\\.|127\\.|0\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/.test(h)) return null;
+  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^\[/.test(h)) return null;
+  if (/^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return null;
   if (!h.includes(".")) return null;
   return u;
 }
