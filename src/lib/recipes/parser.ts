@@ -41,7 +41,7 @@ export function parseIngredientLine(raw: string): Ing | null {
   };
   // "Мука — 200 г" / "Мука 200 г" / "Мука: 2 ст.л."
   let m = line.match(new RegExp(`^(.+?)[\\s:—–-]+${NUM}\\s*${UNIT_RE}\\s*(.*)$`, "i"));
-  if (m && !/^\d/.test(m[1]!)) {
+  if (m && !/^\d/.test(m[1]!) && !m[4]?.trim()) {
     const unit = unitFix(m[3]);
     return mk(cleanName(m[1]!), parseNum(m[2]!), unit, "high");
   }
@@ -78,8 +78,8 @@ export function guessCategory(text: string): string {
   return "Другое";
 }
 
-const ING_HEAD = /^(?:ингредиенты|нам понадобится|понадобится|продукты|состав)(?=\s|$)/i;
-const STEP_HEAD = /^(?:приготовление|способ приготовления|как готовить|шаги|рецепт|готовим)(?=\s|$)/i;
+const ING_HEAD = /^(?:ингредиенты|нам понадобится|что понадобится|понадобится|продукты|состав)(?=\s|$)/i;
+const STEP_HEAD = /^(?:приготовление(?: блюда)?|способ приготовления|как готовить|шаги(?: приготовления)?|этапы приготовления|инструкция)(?=\s|$)/i;
 
 export function parseRecipeText(input: string, opts: { sourceUrl?: string | null | undefined; titleHint?: string | undefined } = {}): AnalysisResult {
   const text = input.replace(/\r/g, "").slice(0, 20000);
