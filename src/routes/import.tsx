@@ -3,7 +3,6 @@ import { AlertCircle, ArrowRight, FileVideo, Link2, LoaderCircle, Sparkles, Text
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/page-header";
 import { analysisToRecipe } from "@/lib/recipes/convert";
-import { parseTextRecipeLocally } from "@/lib/recipes/local-import";
 import { saveDraft } from "@/lib/recipes/storage";
 import type { ImportResponse, Platform } from "@/lib/recipes/types";
 import { cn } from "@/lib/utils";
