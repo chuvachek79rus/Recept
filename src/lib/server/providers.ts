@@ -39,7 +39,7 @@ const workersAITextProvider: TextProvider = {
     if (!ai) return demoTextProvider.parse(text, sourceUrl, title);
     const prompt = `Преобразуй текст рецепта в JSON. Не выдумывай количества, граммовки, температуру или время. Если значение неизвестно, используй null. Ответь только валидным JSON без Markdown.
 Схема:
-{"title":"строка","description":"строка","category":"строка","servings":2,"prep_time_minutes":null,"cook_time_minutes":null,"ingredients":[{"name":"строка","amount":null,"unit":"","grams":null,"confidence":"high|medium|low","is_estimated":false}],"steps":[{"instruction":"строка","duration_minutes":null,"temperature_c":null}],"nutrition":null,"source_url":null,"transcript":"исходный текст","warnings":[]}
+{"title":"строка","description":"строка","category":"строка","servings":2,"prep_time_minutes":null,"cook_time_minutes":null,"ingredients":[{"name":"строка","amount":null,"unit":"","grams":null,"confidence":"high","is_estimated":false}],"steps":[{"instruction":"строка","duration_minutes":null,"temperature_c":null}],"nutrition":null,"source_url":null,"transcript":"исходный текст","warnings":[]}
 Правила: отделяй ингредиенты от шагов; сохраняй указанные количества и единицы; граммы заполняй только если они прямо указаны или однозначно пересчитываются из кг; не рассчитывай КБЖУ без достоверной базы. Если граммовка не указана, оставляй amount и grams равными null, is_estimated=true и добавь предупреждение. Категорию выбери из: Завтраки, Салаты, Супы, Мясо, Рыба, Гарниры, Выпечка, Десерты, Напитки, ПП, Другое.
 Название подсказки: ${title ?? "нет"}.
 Ссылка источника: ${sourceUrl ?? "нет"}.
@@ -57,9 +57,11 @@ ${text}`;
       if (!result.response) throw new Error("Пустой ответ Workers AI");
       const parsed = analysisResultSchema.parse(extractJson(result.response));
       return { ...parsed, source_url: sourceUrl ?? parsed.source_url, transcript: text };
-    } catch {
+    } catch (error) {
       const fallback = await demoTextProvider.parse(text, sourceUrl, title);
-      fallback.warnings.unshift("Workers AI не смог обработать текст — использован локальный демо-парсер.");
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error("Workers AI recipe parsing failed:", detail);
+      fallback.warnings.unshift(`Workers AI не смог обработать текст — использован локальный демо-парсер. Причина: ${detail.slice(0, 240)}`);
       return fallback;
     }
   },
