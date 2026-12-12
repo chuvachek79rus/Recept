@@ -95,13 +95,20 @@ function ImportPage() {
     if (text.trim().length < 10) { setNotice({ type: "error", text: "Добавьте текст рецепта или субтитры — минимум 10 символов." }); return; }
     setBusy(true); setNotice(null);
     try {
-      // Text import is intentionally local-first: it must work without an AI provider.
-      const recipe = parseTextRecipeLocally(text, title.trim() || undefined, url.trim() || null);
-      saveDraft(recipe);
-      await navigate({ to: "/review" });
+      const res = await fetch("/api/recipes/parse-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, title: title.trim() || undefined, source_url: url.trim() || null }),
+      });
+      const data = await res.json() as ImportResponse;
+      if (!res.ok || !openReview(data, "text")) {
+        setNotice({ type: "error", text: data.message || "Сервер не смог обработать рецепт. Попробуйте ещё раз." });
+      }
     } catch {
-      setNotice({ type: "error", text: "Не удалось разобрать текст. Проверьте его и попробуйте ещё раз." });
-    } finally { setBusy(false); }
+      setNotice({ type: "error", text: "Сервер недоступен. Текст не был автоматически разобран. Проверьте соединение и повторите попытку." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitVideo(event: FormEvent) {
