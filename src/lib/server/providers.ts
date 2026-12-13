@@ -52,12 +52,12 @@ function extractJson(raw: unknown): unknown {
     const shape = raw && typeof raw === "object"
       ? Object.keys(raw as Record<string, unknown>).join(", ")
       : typeof raw;
-    throw new Error(\`Workers AI вернул ответ без текстового поля (тип: \${shape || "unknown"})\`);
+    throw new Error("Workers AI вернул ответ без текстового поля (тип: " + (shape || "unknown") + ")");
   }
 
   // Models may append commentary or another fragment after the JSON.
   // Parse the first complete balanced object and ignore trailing characters.
-  const cleaned = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   for (let start = cleaned.indexOf("{"); start >= 0; start = cleaned.indexOf("{", start + 1)) {
     let depth = 0;
     let inString = false;
