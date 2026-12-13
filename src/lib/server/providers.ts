@@ -52,13 +52,39 @@ function extractJson(raw: unknown): unknown {
     const shape = raw && typeof raw === "object"
       ? Object.keys(raw as Record<string, unknown>).join(", ")
       : typeof raw;
-    throw new Error(`Workers AI вернул ответ без текстового поля (тип: ${shape || "unknown"})`);
+    throw new Error(\`Workers AI вернул ответ без текстового поля (тип: \${shape || "unknown"})\`);
   }
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("Модель не вернула JSON");
-  return JSON.parse(cleaned.slice(start, end + 1));
+
+  // Models may append commentary or another fragment after the JSON.
+  // Parse the first complete balanced object and ignore trailing characters.
+  const cleaned = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  for (let start = cleaned.indexOf("{"); start >= 0; start = cleaned.indexOf("{", start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          try {
+            return JSON.parse(cleaned.slice(start, i + 1));
+          } catch {
+            break;
+          }
+        }
+      }
+    }
+  }
+  throw new Error("Модель не вернула полный валидный JSON");
 }
 
 const workersAITextProvider: TextProvider = {
