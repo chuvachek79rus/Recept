@@ -11,7 +11,7 @@ export interface TextProvider { name: string; demo: boolean; parse(text: string,
 export interface VideoProvider { name: string; analyze(file: File, sourceUrl?: string | null): Promise<AnalysisResult> }
 
 type WorkersAI = {
-  run(model: string, input: { messages: Array<{ role: "system" | "user"; content: string }>; max_tokens?: number; temperature?: number }): Promise<{ response?: string }>;
+  run(model: string, input: { messages: Array<{ role: "system" | "user"; content: string }>; max_tokens?: number; temperature?: number }): Promise<unknown>;
 };
 
 function workersAI(): WorkersAI | null {
@@ -24,8 +24,37 @@ export const demoTextProvider: TextProvider = {
   parse: async (text, sourceUrl, title) => parseRecipeText(text, { sourceUrl, titleHint: title }),
 };
 
-function extractJson(raw: string): unknown {
-  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+function responseText(value: unknown, depth = 0): string | null {
+  if (typeof value === "string") return value;
+  if (depth > 5 || value == null) return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = responseText(item, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["response", "output", "generated_text", "text", "content"]) {
+      if (key in record) {
+        const found = responseText(record[key], depth + 1);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+function extractJson(raw: unknown): unknown {
+  const text = responseText(raw);
+  if (!text) {
+    const shape = raw && typeof raw === "object"
+      ? Object.keys(raw as Record<string, unknown>).join(", ")
+      : typeof raw;
+    throw new Error(`Workers AI вернул ответ без текстового поля (тип: ${shape || "unknown"})`);
+  }
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("Модель не вернула JSON");
@@ -54,8 +83,7 @@ ${text}`;
         max_tokens: 2200,
         temperature: 0.1,
       });
-      if (!result.response) throw new Error("Пустой ответ Workers AI");
-      const parsed = analysisResultSchema.parse(extractJson(result.response));
+      const parsed = analysisResultSchema.parse(extractJson(result));
       return { ...parsed, source_url: sourceUrl ?? parsed.source_url, transcript: text };
     } catch (error) {
       const fallback = await demoTextProvider.parse(text, sourceUrl, title);
