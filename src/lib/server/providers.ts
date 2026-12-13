@@ -46,6 +46,18 @@ function responseText(value: unknown, depth = 0): string | null {
   return null;
 }
 
+function normalizeAnalysisPayload(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const data = { ...(value as Record<string, unknown>) };
+  if (data.servings == null || typeof data.servings !== "number" || !Number.isFinite(data.servings) || data.servings < 1) {
+    data.servings = 1;
+    const warnings = Array.isArray(data.warnings) ? [...data.warnings] : [];
+    warnings.push("Количество порций не указано в источнике; временно установлено 1. Проверьте значение.");
+    data.warnings = warnings;
+  }
+  return data;
+}
+
 function extractJson(raw: unknown): unknown {
   const text = responseText(raw);
   if (!text) {
@@ -109,7 +121,7 @@ ${text}`;
         max_tokens: 2200,
         temperature: 0.1,
       });
-      const parsed = analysisResultSchema.parse(extractJson(result));
+      const parsed = analysisResultSchema.parse(normalizeAnalysisPayload(extractJson(result)));
       return { ...parsed, source_url: sourceUrl ?? parsed.source_url, transcript: text };
     } catch (error) {
       const fallback = await demoTextProvider.parse(text, sourceUrl, title);
