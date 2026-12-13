@@ -36,7 +36,7 @@ function responseText(value: unknown, depth = 0): string | null {
   }
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;
-    for (const key of ["response", "output", "generated_text", "text", "content"]) {
+    for (const key of ["response", "choices", "message", "delta", "output", "output_text", "generated_text", "text", "content"]) {
       if (key in record) {
         const found = responseText(record[key], depth + 1);
         if (found) return found;
